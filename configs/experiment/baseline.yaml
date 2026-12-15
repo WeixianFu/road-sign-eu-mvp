@@ -1,0 +1,7 @@
+dataset: mtsd401
+model: yolo26m
+evaluation: default
+train:
+  imgsz: 640
+  epochs: 100
+  fliplr: 0.0

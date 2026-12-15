@@ -1,0 +1,22 @@
+[project]
+name = "roadsign"
+version = "0.1.0"
+requires-python = ">=3.11,<3.15"
+dependencies = ["PyYAML>=6", "numpy>=1.26", "pycocotools>=2.0.10"]
+
+[project.optional-dependencies]
+yolo = ["ultralytics>=8.4.0"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 96

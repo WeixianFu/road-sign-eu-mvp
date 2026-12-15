@@ -1,0 +1,4 @@
+names: mtsd401.txt
+splits: [train, val]
+exclude_properties: [dummy]
+ambiguous_label: other-sign
