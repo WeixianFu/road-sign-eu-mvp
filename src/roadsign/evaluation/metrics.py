@@ -7,7 +7,7 @@ from pycocotools.cocoeval import COCOeval
 from pycocotools.mask import iou
 
 
-def coco_metrics(truth, predictions, *, use_categories):
+def coco_metrics(truth, predictions, *, use_categories, threshold=0.25):
     gt = COCO()
     gt.dataset = deepcopy(truth)
     gt.createIndex()
@@ -23,8 +23,38 @@ def coco_metrics(truth, predictions, *, use_categories):
     evaluator.accumulate()
     evaluator.summarize()
     keys = ["AP", "AP50", "AP75", "AP_small", "AP_medium", "AP_large"]
-    return {
+    metrics = {
         key: float(value) if value >= 0 else None for key, value in zip(keys, evaluator.stats)
+    }
+
+    metrics["at_iou50"] = operating_point(evaluator, threshold)
+    return metrics
+
+
+def operating_point(evaluator, threshold):
+    counts, found = Counter(), Counter()
+    predicted = 0
+    for result in evaluator.evalImgs:
+        if not result or result["aRng"] != evaluator.params.areaRng[0]:
+            continue
+        predicted += sum(score >= threshold for score in result["dtScores"])
+        for gt_id, match in zip(result["gtIds"], result["gtMatches"][0]):
+            side = min(evaluator.cocoGt.anns[gt_id]["bbox"][2:])
+            group = ("<16", "16-31", "32-63", "64+")[
+                int(np.searchsorted([16, 32, 64], side, side="right"))
+            ]
+            counts[group] += 1
+            if match and evaluator.cocoDt.anns[match]["score"] >= threshold:
+                found[group] += 1
+    tp = sum(found.values())
+    total = sum(counts.values())
+    return {
+        "confidence": threshold,
+        "precision": tp / predicted if predicted else 0.0,
+        "recall": tp / total if total else None,
+        "false_positives_per_image": (predicted - tp) / len(evaluator.params.imgIds),
+        "short_side_recall": {group: found[group] / n for group, n in counts.items()},
+        "ground_truth_counts": dict(counts),
     }
 
 

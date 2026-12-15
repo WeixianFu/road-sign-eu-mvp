@@ -26,3 +26,10 @@ def test_known_ap():
     pred = [{**SIGN, "score": 0.6}, {**SIGN, "score": 0.9, "bbox": [20, 20, 5, 5]}]
     assert known_class_ap50(TRUTH, pred)["mAP50"] == 0.5
     assert known_class_ap50(TRUTH, pred[:1])["mAP50"] == 1
+
+
+def test_confidence_only_filters_operating_point():
+    report = coco_metrics(TRUTH, [{**SIGN, "score": 0.1}], use_categories=True)
+    assert report["AP50"] == pytest.approx(1)
+    assert report["at_iou50"]["short_side_recall"] == {"<16": 0}
+    assert report["at_iou50"]["recall"] == 0
