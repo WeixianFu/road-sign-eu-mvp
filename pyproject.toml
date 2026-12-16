@@ -6,6 +6,7 @@ dependencies = ["PyYAML>=6", "numpy>=1.26", "pycocotools>=2.0.10"]
 
 [project.optional-dependencies]
 yolo = ["ultralytics>=8.4.0"]
+analysis = ["tidecv==1.0.1", "pyarrow>=18", "matplotlib>=3.9"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.12"]

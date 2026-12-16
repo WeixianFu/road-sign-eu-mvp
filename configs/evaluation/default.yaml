@@ -1,2 +1,7 @@
 confidence: 0.001
 max_detections: 100
+operating_confidence: 0.25
+resolutions: [640, 960, 1280]
+input_bins: [8, 16, 32, 64]
+original_bins: [16, 32, 64, 128]
+frequency_bins: [1, 10, 50, 200, 1000]

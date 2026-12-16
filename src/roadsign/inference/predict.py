@@ -12,7 +12,7 @@ def detections(image_id, rows):
         }
 
 
-def predict(model, dataset, config):
+def predict(model, dataset, config, timings=None):
     truth = json.loads((dataset / "val.json").read_text())
     names = {c["id"]: c["name"] for c in truth["categories"]}
     if model.names != names:
@@ -29,6 +29,9 @@ def predict(model, dataset, config):
     )
     predictions = []
     for result in results:
+        if timings is not None:
+            for stage, ms in result.speed.items():
+                timings[stage] = timings.get(stage, 0) + ms / len(truth["images"])
         image_id = ids.pop(Path(result.path).name)
         predictions.extend(detections(image_id, result.boxes.data.tolist()))
     if ids:

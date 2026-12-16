@@ -50,3 +50,31 @@ without categories, precision and recall at confidence 0.25 and IoU 0.5,
 and a separate known-sign AP50 estimate using position-first matching.
 The latter has not been cross-checked against the official MTSD evaluator.
 Missing ground truth is excluded from class averages.
+
+## Offline diagnostics
+
+Count projected box sizes directly from validation labels. The equivalent side
+is the square root of box area, scaled by input resolution over image long side.
+Size bins describe geometry only. Wrapped signs contribute two boxes.
+
+```bash
+uv run --locked python scripts/sizes.py
+uv run --locked --extra analysis pytest -q
+```
+
+Use a separate prediction cache per resolution. Keep the JSON and its
+.meta.json together. The prediction command accepts --imgsz. Only inference
+needs the yolo extra. Supply the original dataset with --source for attributes.
+
+```bash
+uv run --locked --extra analysis python scripts/report.py --imgsz 640 --source ../data/MTSD/original --predictions Experiments/640/val.json --output Experiments/640/report
+uv run --locked --extra analysis python scripts/compare.py Experiments/640/report Experiments/1280/report
+```
+
+Open report.html with its adjacent files. AP uses cached detections and COCO
+matching. TIDE gains are AP50 percentage points. Threshold diagnostics use
+IoU 0.5 and micro counts. Confusion and conditional classification accuracy use
+category-independent matches. ECE uses ten equal-width score bins on retained
+predictions. The comparison counts gains and losses by the first run's size
+bins and requires matching prediction metadata. Training-time Ultralytics
+metrics have their own validation settings and should be checked separately.

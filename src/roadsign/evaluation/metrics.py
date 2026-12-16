@@ -7,9 +7,14 @@ from pycocotools.cocoeval import COCOeval
 from pycocotools.mask import iou
 
 
-def coco_metrics(truth, predictions, *, use_categories, threshold=0.25):
+def evaluate_coco(truth, predictions, *, use_categories):
     gt = COCO()
     gt.dataset = deepcopy(truth)
+    if not use_categories:
+        gt.dataset["categories"] = [{"id": 0, "name": "sign"}]
+        for obj in gt.dataset["annotations"]:
+            obj["category_id"] = 0
+        predictions = [dict(pred, category_id=0) for pred in predictions]
     gt.createIndex()
     if predictions:
         dt = gt.loadRes(deepcopy(predictions))
@@ -18,11 +23,19 @@ def coco_metrics(truth, predictions, *, use_categories, threshold=0.25):
         dt.dataset = {**gt.dataset, "annotations": []}
         dt.createIndex()
     evaluator = COCOeval(gt, dt, "bbox")
-    evaluator.params.useCats = int(use_categories)
     evaluator.evaluate()
     evaluator.accumulate()
     evaluator.summarize()
-    keys = ["AP", "AP50", "AP75", "AP_small", "AP_medium", "AP_large"]
+    return evaluator
+
+
+def coco_metrics(truth, predictions, *, use_categories, threshold=0.25):
+    evaluator = evaluate_coco(truth, predictions, use_categories=use_categories)
+    return summarize(evaluator, threshold)
+
+
+def summarize(evaluator, threshold):
+    keys = ["AP", "AP50", "AP75", "AP_small", "AP_medium", "AP_large", "AR1", "AR10", "AR100"]
     metrics = {
         key: float(value) if value >= 0 else None for key, value in zip(keys, evaluator.stats)
     }
@@ -49,6 +62,7 @@ def operating_point(evaluator, threshold):
     tp = sum(found.values())
     total = sum(counts.values())
     return {
+        "f1": 2 * tp / (predicted + total) if predicted + total else None,
         "confidence": threshold,
         "precision": tp / predicted if predicted else 0.0,
         "recall": tp / total if total else None,
